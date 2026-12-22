@@ -22,7 +22,6 @@ jobs:
   ci:
     uses: AntelopeJS/.github/.github/workflows/ci-node.yml@v2
     with:
-      services-compose-file: .github/release-services.yml
       docs-files: |
         README.md
       docs-typescript-project: tsconfig.docs.json
