@@ -1,4 +1,5 @@
 import { randomBytes } from "node:crypto";
+import { rmSync } from "node:fs";
 import { createServer } from "node:net";
 import { getCACertificates, setDefaultCACertificates } from "node:tls";
 import {
@@ -84,6 +85,7 @@ export async function startStandIn(): Promise<StandIn> {
         server.closeAllConnections();
         server.close();
       }
+      rmSync(certificate.folder, { recursive: true, force: true });
     },
   };
 }

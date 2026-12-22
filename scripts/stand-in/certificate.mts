@@ -6,6 +6,7 @@ import { generate } from "selfsigned";
 export interface Certificate {
   key: string;
   cert: string;
+  folder: string;
   keyPath: string;
   certPath: string;
 }
@@ -35,5 +36,5 @@ export async function createCertificate(): Promise<Certificate> {
   const keyPath = join(folder, "key.pem");
   const certPath = join(folder, "cert.pem");
   await Promise.all([writeFile(keyPath, key), writeFile(certPath, cert)]);
-  return { key, cert, keyPath, certPath };
+  return { key, cert, folder, keyPath, certPath };
 }

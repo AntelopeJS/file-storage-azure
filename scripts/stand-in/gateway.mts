@@ -117,6 +117,11 @@ function withoutRequestHeaders(
   return accepted;
 }
 
+/**
+ * Answers as Azure does when a signature does not match.
+ *
+ * @see https://learn.microsoft.com/en-us/rest/api/storageservices/common-rest-api-error-codes
+ */
 function refuse(request: IncomingMessage, response: ServerResponse): void {
   request.resume();
   response

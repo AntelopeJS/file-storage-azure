@@ -105,6 +105,11 @@ async function assertBounded(call: () => Promise<void>): Promise<void> {
   assert.ok(elapsed < LongestCall, `took ${elapsed} ms`);
 }
 
+/**
+ * Answers as an overloaded Azure does.
+ *
+ * @see https://learn.microsoft.com/en-us/rest/api/storageservices/common-rest-api-error-codes
+ */
 function serverBusy(): Reply {
   return {
     status: 503,
