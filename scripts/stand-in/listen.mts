@@ -8,7 +8,6 @@ function isAddressInfo(
   return typeof address === "object" && address !== null;
 }
 
-/** Listens on a free loopback port and returns it. */
 export async function listen(server: Server): Promise<number> {
   server.listen(0, "127.0.0.1");
   await once(server, "listening");

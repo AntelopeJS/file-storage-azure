@@ -23,9 +23,7 @@ export const PublicContainer = required("AZURE_TEST_CONTAINER");
 export const PrivateContainer = required("AZURE_TEST_PRIVATE_CONTAINER");
 export const UsesAccountKey = accountKey !== undefined;
 
-/** Set when the tests run on the local stand-in and not on an Azure account. */
 export const StandInKey = variables.get("AZURE_TEST_STAND_IN_KEY");
-/** Seconds that a call through the proxy may take. */
 export const ProxiedTimeout = 1;
 
 export const DefaultStorage: StorageConfig = {
@@ -46,7 +44,6 @@ const expiring = {
 };
 const exposed = { ...DefaultStorage, privateContainer: PublicContainer };
 
-/** Where the tests put a proxy between the module and the stand-in. */
 export interface ProxySettings {
   port: number;
   cert: string;

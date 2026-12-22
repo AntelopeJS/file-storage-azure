@@ -29,7 +29,6 @@ function expectedHash(): string {
   return hash.digest("hex");
 }
 
-/** Tracks the most memory in use for buffers since it was called. */
 function watchBuffers(): () => number {
   const { arrayBuffers: before } = process.memoryUsage();
   let peak = before;

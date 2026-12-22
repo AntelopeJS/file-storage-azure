@@ -44,10 +44,8 @@ import {
 
 const Proxied = "proxied";
 const TimeLimit = { message: /did not answer within 1000 ms/ };
-/** The limit of one call, plus time to run on a loaded machine. */
 const LongestCall = ProxiedTimeout * 1000 + 1000;
 
-/** Reaches a blob around the module, as another writer of the account would. */
 function blobAround(resourceKey: string): BlockBlobClient {
   return new BlobServiceClient(
     DefaultStorage.endpoint ?? "",
@@ -70,7 +68,6 @@ function writeOriginal(staging = false): Promise<{ resourceKey: string }> {
   );
 }
 
-/** Lets the storage act on each write, then drops the first answer. */
 function loseFirstAnswer(proxy: FaultProxy): void {
   let isLost = false;
   proxy.intercept(async (exchange) => {
@@ -82,7 +79,6 @@ function loseFirstAnswer(proxy: FaultProxy): void {
   });
 }
 
-/** Has another writer take the key just before each write reaches the storage. */
 function raceWrites(proxy: FaultProxy): Promise<string> {
   return new Promise((resolve) => {
     proxy.intercept(async (exchange) => {

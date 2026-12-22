@@ -21,9 +21,7 @@ const PrivateContainer = "app-private-files";
 export type TestEnvironment = Record<string, string>;
 
 export interface StandIn {
-  /** Variables of a run that signs with the account key. */
   accountKey: TestEnvironment;
-  /** Variables of a run that signs with a user delegation key. */
   entra: TestEnvironment;
   stop: () => void;
 }
@@ -40,7 +38,6 @@ async function createContainers(
   await service.getContainerClient(PrivateContainer).create();
 }
 
-/** Finds a port for the proxy that the tests start in their own process. */
 async function freePort(): Promise<number> {
   const server = createServer();
   const port = await listen(server);
@@ -48,7 +45,6 @@ async function freePort(): Promise<number> {
   return port;
 }
 
-/** Starts everything a test run needs in place of an Azure account. */
 export async function startStandIn(): Promise<StandIn> {
   const accountKey = randomBytes(AccountKeyBytes).toString("base64");
   const certificate = await createCertificate();

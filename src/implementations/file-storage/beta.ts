@@ -33,10 +33,6 @@ const MetadataHeaderPrefix = "x-ms-meta-";
 const PrintableAscii = /^[ -~]*$/;
 const TrailingSlash = /\/$/;
 
-/**
- * Checks a request against the caller's constraints. The MIME type is signed as
- * a header value, where a line break would sign one more header.
- */
 function validateUploadRequest(
   request: UploadRequest,
   constraints?: UploadConstraints,

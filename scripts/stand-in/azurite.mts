@@ -11,7 +11,6 @@ export interface Azurite {
   port: number;
 }
 
-/** Starts the Blob service of Azurite in memory, with Entra ID tokens enabled. */
 export function startAzurite(
   certificate: Certificate,
   account: string,

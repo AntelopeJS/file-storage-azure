@@ -63,7 +63,6 @@ async function assertPrivateContainer(storage: Storage): Promise<void> {
   storage.isPrivacyVerified = true;
 }
 
-/** Finds the blob of a resource key, in the container its visibility selects. */
 export async function blobOf(
   resourceKey: string,
   storage: Storage,

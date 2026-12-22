@@ -19,16 +19,13 @@ export interface Exchange {
   method: string;
   url: URL;
   response: ServerResponse;
-  /** Sends the request to the storage and returns its answer. */
   forward: () => Promise<Reply>;
 }
 
-/** Answers a request itself, or returns the reply to send. */
 type Handler = (exchange: Exchange) => Promise<Reply | undefined>;
 
 const passThrough: Handler = (exchange) => exchange.forward();
 
-/** Sits between the module and the storage, to break or observe their traffic. */
 export class FaultProxy {
   readonly requests: string[] = [];
   connections = 0;
@@ -54,7 +51,6 @@ export class FaultProxy {
     this.agent.destroy();
   }
 
-  /** Drops open connections, counters and the current handler. */
   reset(): void {
     this.handler = passThrough;
     this.requests.length = 0;
@@ -107,7 +103,6 @@ export class FaultProxy {
   }
 }
 
-/** Declares tests that break the traffic, which only the local stand-in allows. */
 export function describeWithProxy(
   title: string,
   define: (proxy: FaultProxy) => void,

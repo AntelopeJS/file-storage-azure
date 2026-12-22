@@ -2,7 +2,6 @@ const StoredMetadataName = "antelope_metadata";
 const OriginName = "antelope_origin";
 const UploadOriginPrefix = "upload-";
 
-/** The names and values of a blob's `x-ms-meta-*` headers. */
 export type BlobMetadata = Record<string, string>;
 
 /**
@@ -21,7 +20,6 @@ export function toBlobMetadata(metadata: BlobMetadata, origin: string) {
   };
 }
 
-/** Reads back a file's metadata; a blob written by another tool keeps its own. */
 export function fromBlobMetadata(blob: BlobMetadata): BlobMetadata {
   const stored = blob[StoredMetadataName];
   return stored === undefined
@@ -37,12 +35,10 @@ export function withOrigin(blob: BlobMetadata | undefined, origin: string) {
   return { ...blob, [OriginName]: origin };
 }
 
-/** The origin an upload URL signs: no proof of promotion, and the declared size. */
 export function uploadOrigin(size: number): string {
   return `${UploadOriginPrefix}${size}`;
 }
 
-/** The size an upload URL declared, for a blob that still carries that origin. */
 export function declaredSize(
   blob: BlobMetadata | undefined,
 ): number | undefined {

@@ -35,11 +35,10 @@ export interface SignedRequest {
   expiresAt: number;
 }
 
-/** Signs requests that a client sends to Azure itself. */
 export interface BlobSigner {
-  /** Longest lifetime, in seconds, that Azure accepts for a signed upload. */
+  /** Longest upload lifetime, in seconds, that this credential can sign. */
   readonly maxUploadExpiration: number;
-  /** Longest lifetime, in seconds, that Azure accepts for a signed read. */
+  /** Longest read lifetime, in seconds, that this credential can sign. */
   readonly maxReadExpiration: number;
   /** Signs a PUT that Azure refuses once a client drops or changes a header. */
   signUpload(
@@ -50,7 +49,6 @@ export interface BlobSigner {
   signRead(blob: BlockBlobClient, expiresIn: number): Promise<SignedRequest>;
 }
 
-/** Signatures carry whole seconds, so the reported expiry does too. */
 function expiryAfter(expiresIn: number): number {
   const now = Math.floor(Date.now() / MillisecondsPerSecond);
   return (now + expiresIn) * MillisecondsPerSecond;
@@ -156,7 +154,6 @@ function requestDelegationKey(
   );
 }
 
-/** Shares one delegation key until a signature would outlive it. */
 function cachedDelegationKeys(service: BlobServiceClient): DelegationKeySource {
   let current: Promise<UserDelegationKey> | undefined;
   const renew = (): Promise<UserDelegationKey> => {

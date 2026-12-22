@@ -30,10 +30,6 @@ async function runOnStandIn(): Promise<boolean> {
   }
 }
 
-/**
- * Runs the tests once per kind of credential against the local stand-in, or
- * once against the account that `AZURE_TEST_ACCOUNT_NAME` names.
- */
 const succeeded = process.env.AZURE_TEST_ACCOUNT_NAME
   ? await runTests(`Account ${process.env.AZURE_TEST_ACCOUNT_NAME}`, {})
   : await runOnStandIn();

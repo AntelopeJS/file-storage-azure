@@ -36,7 +36,8 @@ export interface StorageConfig {
   defaultReadExpiration: number;
   /**
    * Seconds a storage call may take, retries included. Defaults to 30. A write
-   * or a copy gets one more second per MiB.
+   * or a copy gets one more second per MiB, and a download may stall that long
+   * between two chunks.
    */
   requestTimeout?: number;
 }
@@ -49,11 +50,9 @@ export interface Config {
 export interface Storage {
   config: StorageConfig;
   signer: BlobSigner;
-  /** Milliseconds a storage call may take, retries included. */
   requestLimit: number;
   publicContainer: ContainerClient;
   privateContainer: ContainerClient;
-  /** Set once Azure reported that `privateContainer` allows no public access. */
   isPrivacyVerified: boolean;
 }
 

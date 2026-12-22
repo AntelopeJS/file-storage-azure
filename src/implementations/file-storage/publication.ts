@@ -17,7 +17,6 @@ import { transferLimit, withinLimit } from "./time-limits";
 
 const MillisecondsPerSecond = 1000;
 
-/** Creates the blob only when none holds its key. */
 export const CreateOnly = { ifNoneMatch: "*" };
 
 export async function propertiesOf(
@@ -47,9 +46,9 @@ async function isPublished(
 }
 
 /**
- * Runs a create-only write and settles its outcome by reading the blob back:
- * one with this origin is this write, even when its answer was lost, and any
- * other one is a conflict.
+ * Runs a create-only write. When it fails, the stored blob settles the outcome:
+ * one with this origin is this write, whose answer was lost, and any other one
+ * is a conflict.
  */
 export async function publish(
   blob: BlockBlobClient,

@@ -10,7 +10,6 @@ export const Original = "original bytes";
 export const Replacement = "replaced bytes";
 const MissingStatus = 404;
 
-/** Builds a request for a file that holds `Original`, or as many bytes. */
 export function fileRequest(
   changes: Partial<UploadRequest> = {},
 ): UploadRequest {
@@ -31,7 +30,6 @@ export function put(
   return fetch(upload.uploadUrl, { method: "PUT", headers, body });
 }
 
-/** Uploads `Original` through a signed URL. */
 export async function uploadFile(
   changes?: Partial<UploadRequest>,
   storage?: string,
@@ -46,7 +44,6 @@ export async function uploadFile(
   return upload;
 }
 
-/** Reads a file through its read URL; `undefined` when none exists. */
 export async function contentOf(
   resourceKey: string,
 ): Promise<string | undefined> {

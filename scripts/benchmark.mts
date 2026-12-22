@@ -20,7 +20,6 @@ const SmallBody = "x".repeat(1024);
 const LargeSize = 64 * 1024 * 1024;
 const CopyRounds = 5;
 const ServiceVersion = "2026-04-06";
-/** The standard headers after `Content-Length` in a Shared Key signature. */
 const EmptyHeadersToSign = 8;
 const environment = new Map(Object.entries(process.env));
 
@@ -52,7 +51,6 @@ async function measure(run: () => Promise<void>): Promise<Sample> {
   };
 }
 
-/** Makes `calls` calls with at most `concurrency` in flight. */
 async function inFlight(
   side: Side,
   calls: number,
@@ -73,7 +71,6 @@ function summary(values: number[]): string {
   return `${median.toFixed(2)} (${low.toFixed(2)}-${high.toFixed(2)})`;
 }
 
-/** Alternates the sides so that warm-up and drift favor neither. */
 async function compare(
   title: string,
   sides: Side[],
@@ -103,7 +100,6 @@ async function compare(
   }
 }
 
-/** The least a module without the official client has to do for one call. */
 function signedFetch(
   endpoint: string,
   accountName: string,
@@ -293,7 +289,6 @@ async function benchmark(endpoint: string): Promise<void> {
   await comparePromotion(container);
 }
 
-/** Measures in a process of its own, so that the stand-in's CPU is not counted. */
 async function benchmarkOnStandIn(): Promise<void> {
   const standIn = await startStandIn();
   try {

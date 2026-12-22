@@ -118,7 +118,7 @@ function withoutRequestHeaders(
 }
 
 /**
- * Answers as Azure does when a signature does not match.
+ * Answers as Azure does to a request it cannot authenticate.
  *
  * @see https://learn.microsoft.com/en-us/rest/api/storageservices/common-rest-api-error-codes
  */

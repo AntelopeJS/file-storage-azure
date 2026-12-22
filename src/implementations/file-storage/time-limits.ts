@@ -3,7 +3,6 @@ import { Readable } from "node:stream";
 const MillisecondsPerSecond = 1000;
 const SlowestBytesPerSecond = 1024 * 1024;
 
-/** The time a transfer may take: the request limit, plus a second per MiB. */
 export function transferLimit(requestLimit: number, bytes: number): number {
   return requestLimit + (bytes / SlowestBytesPerSecond) * MillisecondsPerSecond;
 }
