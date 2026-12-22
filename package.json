@@ -1,6 +1,6 @@
 {
   "name": "@antelopejs/file-storage-azure",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Azure Blob Storage module for AntelopeJS, implementing the File Storage interface with signed upload and read URLs",
   "keywords": [
     "antelopejs",
@@ -30,6 +30,7 @@
   "scripts": {
     "build": "rimraf dist && tsc --skipLibCheck",
     "test": "node scripts/test.mts",
+    "benchmark": "node scripts/benchmark.mts",
     "typecheck": "tsc --noEmit && tsc --noEmit -p ./scripts/tsconfig.json",
     "format": "oxfmt .",
     "format:check": "oxfmt --check .",
