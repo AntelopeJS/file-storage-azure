@@ -5,6 +5,7 @@ import {
   GetFileMetadata,
   PromoteFile,
   ReadFile,
+  UploadValidationError,
   WriteFile,
 } from "@antelopejs/interface-file-storage";
 import assert from "node:assert/strict";
@@ -79,6 +80,14 @@ describe("signed uploads", () => {
       assert.ok(!changed.ok, `accepted a changed ${name}`);
     }
     assert.equal(await FileExists(upload.resourceKey), false);
+  });
+
+  it("refuses a MIME type that would sign one more header", async () => {
+    const mimetype = "text/plain\nx-ms-tags:owner=other";
+    await assert.rejects(
+      CreateUploadUrl(fileRequest({ mimetype })),
+      UploadValidationError,
+    );
   });
 
   it("refuses a body of another size", async () => {

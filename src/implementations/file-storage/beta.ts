@@ -30,12 +30,22 @@ import { streamWithinLimit, transferLimit, withinLimit } from "./time-limits";
 
 const DefaultMimetype = "application/octet-stream";
 const MetadataHeaderPrefix = "x-ms-meta-";
+const PrintableAscii = /^[ -~]*$/;
 const TrailingSlash = /\/$/;
 
+/**
+ * Checks a request against the caller's constraints. The MIME type is signed as
+ * a header value, where a line break would sign one more header.
+ */
 function validateUploadRequest(
   request: UploadRequest,
   constraints?: UploadConstraints,
 ): void {
+  if (!PrintableAscii.test(request.mimetype))
+    throw new UploadValidationError(
+      `MIME type ${JSON.stringify(request.mimetype)} is not a header value`,
+      "MIMETYPE_NOT_ALLOWED",
+    );
   const maxSize = constraints?.maxSize;
   if (maxSize !== undefined && request.size > maxSize)
     throw new UploadValidationError(
