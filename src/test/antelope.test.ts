@@ -1,6 +1,6 @@
 import { defineConfig } from "@antelopejs/interface-core/config";
 
-import { DefaultStorage } from "./environment";
+import { DefaultStorage, NamedStorages } from "./environment";
 
 export default defineConfig({
   name: "file-storage-azure-test",
@@ -12,7 +12,7 @@ export default defineConfig({
         path: ".",
         installCommand: ["pnpm run build"],
       },
-      config: { default: DefaultStorage },
+      config: { default: DefaultStorage, storages: NamedStorages },
     },
   },
   test: {
