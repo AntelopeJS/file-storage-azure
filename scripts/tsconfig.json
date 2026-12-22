@@ -2,6 +2,7 @@
   "extends": "../tsconfig.json",
   "compilerOptions": {
     "rootDir": "..",
+    "lib": ["es2023"],
     "types": ["node"],
     "module": "nodenext",
     "moduleResolution": "nodenext",
