@@ -1,0 +1,85 @@
+{
+  "name": "@antelopejs/file-storage-azure",
+  "version": "0.0.0",
+  "description": "Azure Blob Storage module for AntelopeJS, implementing the File Storage interface with signed upload and read URLs",
+  "keywords": [
+    "antelopejs",
+    "azure",
+    "azure-blob-storage",
+    "file-storage",
+    "presigned-url",
+    "upload"
+  ],
+  "homepage": "https://github.com/AntelopeJS/interface-file-storage/tree/main/docs",
+  "bugs": {
+    "url": "https://github.com/AntelopeJS/file-storage-azure/issues"
+  },
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/AntelopeJS/file-storage-azure.git"
+  },
+  "files": [
+    "dist"
+  ],
+  "main": "dist/index.js",
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "scripts": {
+    "build": "rimraf dist && tsc --skipLibCheck",
+    "test": "node scripts/test.mts",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p ./scripts/tsconfig.json",
+    "format": "oxfmt .",
+    "format:check": "oxfmt --check .",
+    "lint": "oxlint",
+    "lint:fix": "oxlint --fix",
+    "knip": "knip",
+    "prepack": "pnpm run build",
+    "release": "pnpm run typecheck && pnpm run lint && pnpm run test && pnpm run prepack && release-it",
+    "ci:gates": "npx -y --loglevel=error github:AntelopeJS/.github#v2 docs skills extra module-locks secrets",
+    "prepare": "node -e \"const{existsSync}=require('fs'),{spawnSync}=require('child_process');const env=Object.assign({},process.env,{GIT_DIR:'.git',GIT_WORK_TREE:'.'});const run=(command,stdio)=>spawnSync(command,{env,stdio,shell:true}).status;if(existsSync('.git')&&run('git rev-parse --git-dir','ignore')===0&&run('lefthook version','ignore')===0)process.exitCode=run('lefthook install','inherit')\"",
+    "checks": "antelopejs-checks",
+    "size": "antelopejs-check-size",
+    "suppressions": "antelopejs-suppressions",
+    "sync": "antelopejs-sync",
+    "suppressions:update": "antelopejs-suppressions --update",
+    "sync:check": "antelopejs-sync --check"
+  },
+  "dependencies": {
+    "@antelopejs/interface-core": "~0.5.1",
+    "@antelopejs/interface-file-storage": "~0.1.8",
+    "@azure/identity": "^4.14.1",
+    "@azure/storage-blob": "^12.34.0"
+  },
+  "devDependencies": {
+    "@antelopejs/core": "~1.26.0",
+    "@antelopejs/tooling-configs": "~0.11.0",
+    "@types/mocha": "^10.0.10",
+    "@types/node": "^22.20.8",
+    "azurite": "3.38.0",
+    "eslint-plugin-perfectionist": "^5.11.0",
+    "knip": "^6.34.0",
+    "lefthook": "^2.2.2",
+    "mocha": "^12.0.3",
+    "oxfmt": "^0.81.0",
+    "oxlint": "1.96.0",
+    "oxlint-tsgolint": "^7.0.2001",
+    "release-it": "^21.0.0",
+    "release-it-changelogen": "^0.1.0",
+    "rimraf": "^6.1.3",
+    "selfsigned": "^5.0.0",
+    "typescript": "^5.9.3"
+  },
+  "packageManager": "pnpm@10.34.10",
+  "antelopeJs": {
+    "implements": [
+      "@antelopejs/interface-file-storage"
+    ],
+    "test": "src/test/antelope.test.ts",
+    "docs": {
+      "standard": true
+    }
+  }
+}
