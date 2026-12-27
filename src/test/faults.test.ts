@@ -129,6 +129,17 @@ describeWithProxy("server writes", (proxy) => {
 });
 
 describeWithProxy("promotion", (proxy) => {
+  it("keeps the metadata of a file that another tool wrote", async () => {
+    const { resourceKey } = await uploadFile({ staging: true });
+    const metadata = { owner: "tool" };
+    await blobAround(resourceKey).upload(Original, Original.length, {
+      metadata,
+    });
+    const promoted = await PromoteFile(resourceKey, Proxied);
+    const stored = await GetFileMetadata(promoted.resourceKey);
+    assert.deepEqual(stored.metadata, metadata);
+  });
+
   it("conflicts with a concurrent writer and keeps both files", async () => {
     const { resourceKey } = await uploadFile({ staging: true });
     const raced = raceWrites(proxy);

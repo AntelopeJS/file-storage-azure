@@ -22,9 +22,11 @@ export function toBlobMetadata(metadata: BlobMetadata, origin: string) {
 
 export function fromBlobMetadata(blob: BlobMetadata): BlobMetadata {
   const stored = blob[StoredMetadataName];
-  return stored === undefined
-    ? blob
-    : Object.fromEntries(new URLSearchParams(stored));
+  return Object.fromEntries(
+    stored === undefined
+      ? Object.entries(blob).filter(([name]) => name !== OriginName)
+      : new URLSearchParams(stored),
+  );
 }
 
 export function originOf(blob: BlobMetadata | undefined): string | undefined {
