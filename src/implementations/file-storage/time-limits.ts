@@ -28,22 +28,11 @@ export function withinLimit<Result>(
   });
 }
 
-async function* chunksWithinLimit(
-  source: AsyncIterator<Buffer>,
-  limit: number,
-  controller: AbortController,
-): AsyncGenerator<Buffer> {
-  for (;;) {
-    const chunk = await withinLimit(limit, () => source.next(), controller);
-    if (chunk.done) return;
-    yield chunk.value;
-  }
-}
-
 /**
  * Streams a download that fails when the server stops sending for `limit`
  * milliseconds. Time the reader spends on a chunk does not count. A connection
- * lost between two reads fails the next one.
+ * lost between two reads fails the next one, and destroying the stream closes
+ * the connection at once.
  */
 export function streamWithinLimit(
   source: Readable,
@@ -51,9 +40,20 @@ export function streamWithinLimit(
   controller: AbortController,
 ): Readable {
   source.on("error", () => {});
-  const body = Readable.from(
-    chunksWithinLimit(source[Symbol.asyncIterator](), limit, controller),
-    { objectMode: false },
-  );
-  return body.once("close", () => source.destroy());
+  const chunks: AsyncIterator<Buffer> = source[Symbol.asyncIterator]();
+  return new Readable({
+    read() {
+      withinLimit(limit, () => chunks.next(), controller).then(
+        (chunk) => this.push(chunk.done ? null : chunk.value),
+        (error: unknown) =>
+          this.destroy(
+            error instanceof Error ? error : new Error(String(error)),
+          ),
+      );
+    },
+    destroy(error, callback) {
+      source.destroy();
+      callback(error);
+    },
+  });
 }

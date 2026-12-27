@@ -18,6 +18,7 @@ import {
   StorageSharedKeyCredential,
 } from "@azure/storage-blob";
 import assert from "node:assert/strict";
+import { once } from "node:events";
 import { text } from "node:stream/consumers";
 import { setTimeout as sleep } from "node:timers/promises";
 
@@ -283,6 +284,20 @@ describeWithProxy("connections", (proxy) => {
     const { body } = await ReadFile(resourceKey, Proxied);
     await sleep(300);
     await assert.rejects(text(body), { name: "AbortError" });
+  });
+
+  it("are released at once when a reader abandons a stalled download", async () => {
+    const { resourceKey } = await uploadFile();
+    const stalled = new Promise<Exchange["response"]>((resolve) => {
+      sendFirstBytes(proxy, resolve);
+    });
+    const { body } = await ReadFile(resourceKey, Proxied);
+    await once(body.resume(), "data");
+    const startedAt = performance.now();
+    body.destroy();
+    await once(await stalled, "close");
+    const elapsed = performance.now() - startedAt;
+    assert.ok(elapsed < ProxiedTimeout * 500, `took ${elapsed} ms`);
   });
 
   it("carry one delegation key for many signatures", async () => {
