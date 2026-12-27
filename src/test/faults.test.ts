@@ -177,6 +177,18 @@ describeWithProxy("promotion", (proxy) => {
     assert.equal(await FileExists(resourceKey), false);
   });
 
+  it("succeeds on a server whose clock runs two minutes slow", async () => {
+    const { resourceKey } = await uploadFile({ staging: true });
+    const now = Date.now;
+    Date.now = () => now() - 120_000;
+    try {
+      await PromoteFile(resourceKey);
+    } finally {
+      Date.now = now;
+    }
+    assert.equal(await contentOf(stripStagingPrefix(resourceKey)), Original);
+  });
+
   it("reports a source deleted before the copy as missing", async () => {
     const { resourceKey } = await uploadFile({ staging: true });
     proxy.intercept(async (exchange) => {

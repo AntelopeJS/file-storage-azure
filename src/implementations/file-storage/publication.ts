@@ -16,6 +16,7 @@ import { declaredSize, originOf, withOrigin } from "./metadata";
 import { transferLimit, withinLimit } from "./time-limits";
 
 const MillisecondsPerSecond = 1000;
+const ClockTolerance = 15 * 60;
 
 export const CreateOnly = { ifNoneMatch: "*" };
 
@@ -85,7 +86,9 @@ type CopyOptions = Pick<
 
 /**
  * Copies a blob inside Azure in one request, which stores bytes, properties and
- * metadata together. It takes up to 5,000 MiB, as a single upload does.
+ * metadata together. It takes up to 5,000 MiB, as a single upload does. Only
+ * Azure receives the source URL, whose lifetime also covers a server clock that
+ * runs up to 15 minutes slow, as far as Azure accepts a Shared Key request.
  *
  * @see https://learn.microsoft.com/en-us/rest/api/storageservices/put-blob-from-url
  */
@@ -100,7 +103,7 @@ export async function copyBlob(
   await withinLimit(limit, async (abortSignal) => {
     const { url } = await storage.signer.signRead(
       source.blob,
-      Math.ceil(limit / MillisecondsPerSecond),
+      Math.ceil(limit / MillisecondsPerSecond) + ClockTolerance,
     );
     const request = { ...options, abortSignal };
     await destination.syncUploadFromURL(
