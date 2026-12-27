@@ -19,6 +19,7 @@ import {
 } from "@azure/storage-blob";
 import assert from "node:assert/strict";
 import { text } from "node:stream/consumers";
+import { setTimeout as sleep } from "node:timers/promises";
 
 import {
   AccountName,
@@ -75,6 +76,19 @@ function loseFirstAnswer(proxy: FaultProxy): void {
     if (isLost || !isWrite(exchange)) return reply;
     isLost = true;
     exchange.response.destroy();
+    return undefined;
+  });
+}
+
+function sendFirstBytes(
+  proxy: FaultProxy,
+  afterwards?: (response: Exchange["response"]) => void,
+): void {
+  proxy.intercept(async ({ forward, response }) => {
+    const reply = await forward();
+    response.writeHead(reply.status, reply.headers);
+    response.write(reply.body.subarray(0, 4));
+    afterwards?.(response);
     return undefined;
   });
 }
@@ -261,6 +275,16 @@ describeWithProxy("connections", (proxy) => {
     assert.equal(await FileExists(resourceKey, Proxied), true);
   });
 
+  it("fail the next read when they are lost before it", async () => {
+    const { resourceKey } = await uploadFile();
+    sendFirstBytes(proxy, (response) => {
+      setTimeout(() => response.destroy(), 50);
+    });
+    const { body } = await ReadFile(resourceKey, Proxied);
+    await sleep(300);
+    await assert.rejects(text(body), { name: "AbortError" });
+  });
+
   it("carry one delegation key for many signatures", async () => {
     await Promise.all(
       Array.from({ length: 10 }, () =>
@@ -315,12 +339,7 @@ describeWithProxy("time limits", (proxy) => {
 
   it("end a download that stalls midway", async () => {
     const { resourceKey } = await uploadFile();
-    proxy.intercept(async (exchange) => {
-      const reply = await exchange.forward();
-      exchange.response.writeHead(reply.status, reply.headers);
-      exchange.response.write(reply.body.subarray(0, 4));
-      return undefined;
-    });
+    sendFirstBytes(proxy);
     const { body } = await ReadFile(resourceKey, Proxied);
     await assertBounded(async () => {
       await text(body);

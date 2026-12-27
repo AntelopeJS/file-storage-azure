@@ -42,13 +42,15 @@ async function* chunksWithinLimit(
 
 /**
  * Streams a download that fails when the server stops sending for `limit`
- * milliseconds. Time the reader spends on a chunk does not count.
+ * milliseconds. Time the reader spends on a chunk does not count. A connection
+ * lost between two reads fails the next one.
  */
 export function streamWithinLimit(
   source: Readable,
   limit: number,
   controller: AbortController,
 ): Readable {
+  source.on("error", () => {});
   const body = Readable.from(
     chunksWithinLimit(source[Symbol.asyncIterator](), limit, controller),
     { objectMode: false },
