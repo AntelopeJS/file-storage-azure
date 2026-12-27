@@ -202,6 +202,18 @@ describeWithProxy("promotion", (proxy) => {
     assert.equal(await FileExists(resourceKey), false);
   });
 
+  it("succeeds on a server whose clock runs two minutes slow", async () => {
+    const { resourceKey } = await uploadFile({ staging: true });
+    const now = Date.now;
+    Date.now = () => now() - 120_000;
+    try {
+      await PromoteFile(resourceKey);
+    } finally {
+      Date.now = now;
+    }
+    assert.equal(await contentOf(stripStagingPrefix(resourceKey)), Original);
+  });
+
   it("reports a source deleted before the copy as missing", async () => {
     const { resourceKey } = await uploadFile({ staging: true });
     proxy.intercept(async (exchange) => {
@@ -368,11 +380,20 @@ describeWithProxy("time limits", (proxy) => {
     assert.equal(await text(body), Original);
   });
 
-  it("end the signing of an upload when the storage never answers", async function () {
+  it("end an unanswered delegation key request, then ask for the key again", async function () {
     if (UsesAccountKey) this.skip();
-    proxy.intercept(() => Promise.resolve(undefined));
-    await assertBounded(async () => {
+    const sign = async (): Promise<void> => {
       await CreateUploadUrl(fileRequest(), undefined, "unanswered");
-    });
+    };
+    proxy.intercept((exchange) =>
+      exchange.url.searchParams.get("comp") === "userdelegationkey"
+        ? Promise.resolve(undefined)
+        : exchange.forward(),
+    );
+    await assertBounded(sign);
+    assert.equal(proxy.requests.at(-1), "POST userdelegationkey");
+    proxy.intercept((exchange) => exchange.forward());
+    await sleep(100);
+    await sign();
   });
 });
