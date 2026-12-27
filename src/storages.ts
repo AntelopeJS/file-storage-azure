@@ -63,7 +63,10 @@ interface AuthorizedService {
   signer: BlobSigner;
 }
 
-async function authorize(config: StorageConfig): Promise<AuthorizedService> {
+async function authorize(
+  config: StorageConfig,
+  requestLimit: number,
+): Promise<AuthorizedService> {
   const endpoint =
     config.endpoint ?? `https://${config.accountName}.blob.core.windows.net`;
   if (config.accountKey !== undefined) {
@@ -78,7 +81,10 @@ async function authorize(config: StorageConfig): Promise<AuthorizedService> {
   }
   const { DefaultAzureCredential } = await import("@azure/identity");
   const service = new BlobServiceClient(endpoint, new DefaultAzureCredential());
-  return { service, signer: userDelegationSigner(config.accountName, service) };
+  return {
+    service,
+    signer: userDelegationSigner(config.accountName, service, requestLimit),
+  };
 }
 
 function assertExpiration(
@@ -96,7 +102,9 @@ function assertExpiration(
 }
 
 async function connect(name: string, config: StorageConfig): Promise<Storage> {
-  const { service, signer } = await authorize(config);
+  const requestLimit =
+    (config.requestTimeout ?? DefaultRequestTimeout) * MillisecondsPerSecond;
+  const { service, signer } = await authorize(config, requestLimit);
   assertExpiration(
     name,
     "defaultUploadExpiration",
@@ -112,8 +120,7 @@ async function connect(name: string, config: StorageConfig): Promise<Storage> {
   return {
     config,
     signer,
-    requestLimit:
-      (config.requestTimeout ?? DefaultRequestTimeout) * MillisecondsPerSecond,
+    requestLimit,
     publicContainer: service.getContainerClient(config.container),
     privateContainer: service.getContainerClient(
       config.privateContainer ?? config.container,

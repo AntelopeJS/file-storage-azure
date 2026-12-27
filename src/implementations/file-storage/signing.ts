@@ -9,6 +9,8 @@ import {
   type UserDelegationKey,
 } from "@azure/storage-blob";
 
+import { withinLimit } from "./time-limits";
+
 const MillisecondsPerSecond = 1000;
 const SharedKeyVersion = "2026-04-06";
 const StorageHeaderPrefix = "x-ms-";
@@ -146,18 +148,27 @@ type DelegationKeySource = (expiresAt: number) => Promise<UserDelegationKey>;
 
 function requestDelegationKey(
   service: BlobServiceClient,
+  requestLimit: number,
 ): Promise<UserDelegationKey> {
   const now = Date.now();
-  return service.getUserDelegationKey(
-    new Date(now - ClockSkew * MillisecondsPerSecond),
-    new Date(now + (DelegationKeyLifetime - ClockSkew) * MillisecondsPerSecond),
+  return withinLimit(requestLimit, (abortSignal) =>
+    service.getUserDelegationKey(
+      new Date(now - ClockSkew * MillisecondsPerSecond),
+      new Date(
+        now + (DelegationKeyLifetime - ClockSkew) * MillisecondsPerSecond,
+      ),
+      { abortSignal },
+    ),
   );
 }
 
-function cachedDelegationKeys(service: BlobServiceClient): DelegationKeySource {
+function cachedDelegationKeys(
+  service: BlobServiceClient,
+  requestLimit: number,
+): DelegationKeySource {
   let current: Promise<UserDelegationKey> | undefined;
   const renew = (): Promise<UserDelegationKey> => {
-    const requested = requestDelegationKey(service);
+    const requested = requestDelegationKey(service, requestLimit);
     current = requested;
     requested.catch(() => {
       if (current === requested) current = undefined;
@@ -181,8 +192,9 @@ function cachedDelegationKeys(service: BlobServiceClient): DelegationKeySource {
 export function userDelegationSigner(
   accountName: string,
   service: BlobServiceClient,
+  requestLimit: number,
 ): BlobSigner {
-  const delegationKey = cachedDelegationKeys(service);
+  const delegationKey = cachedDelegationKeys(service, requestLimit);
   const sign = async (
     blob: BlockBlobClient,
     values: BlobSASSignatureValues,
