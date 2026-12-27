@@ -12,6 +12,7 @@ import {
   UploadValidationError,
   type WriteFileResponse,
 } from "@antelopejs/interface-file-storage";
+import { isRestError } from "@azure/storage-blob";
 import { randomUUID } from "node:crypto";
 import { Readable } from "node:stream";
 
@@ -246,9 +247,14 @@ export namespace internal {
       throw new Error("Cannot move a file across visibility boundaries");
     const properties = await propertiesOf(source, storage);
     if (!properties) return;
-    await copyBlob({ blob: source, properties }, destination, storage, {
-      metadata: properties.metadata ?? {},
-    });
+    try {
+      await copyBlob({ blob: source, properties }, destination, storage, {
+        metadata: properties.metadata ?? {},
+      });
+    } catch (error: unknown) {
+      if (isRestError(error) && !(await propertiesOf(source, storage))) return;
+      throw error;
+    }
     await deleteBlob(source, storage);
   };
 

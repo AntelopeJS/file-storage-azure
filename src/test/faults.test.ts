@@ -213,6 +213,19 @@ describeWithProxy("promotion", (proxy) => {
   });
 });
 
+describeWithProxy("moves", (proxy) => {
+  it("do nothing when the source is deleted before the copy", async () => {
+    const { resourceKey } = await uploadFile();
+    const moved = `${resourceKey}.moved`;
+    proxy.intercept(async (exchange) => {
+      if (isWrite(exchange)) await DeleteFile(resourceKey);
+      return exchange.forward();
+    });
+    await MoveFile(resourceKey, moved, Proxied);
+    assert.equal(await FileExists(moved), false);
+  });
+});
+
 describeWithProxy("connections", (proxy) => {
   it("are reused by sequential calls", async () => {
     const { resourceKey } = await writeOriginal();
