@@ -18,7 +18,9 @@ import {
   StorageSharedKeyCredential,
 } from "@azure/storage-blob";
 import assert from "node:assert/strict";
+import { once } from "node:events";
 import { text } from "node:stream/consumers";
+import { setTimeout as sleep } from "node:timers/promises";
 
 import {
   AccountName,
@@ -79,6 +81,19 @@ function loseFirstAnswer(proxy: FaultProxy): void {
   });
 }
 
+function sendFirstBytes(
+  proxy: FaultProxy,
+  afterwards?: (response: Exchange["response"]) => void,
+): void {
+  proxy.intercept(async ({ forward, response }) => {
+    const reply = await forward();
+    response.writeHead(reply.status, reply.headers);
+    response.write(reply.body.subarray(0, 4));
+    afterwards?.(response);
+    return undefined;
+  });
+}
+
 function raceWrites(proxy: FaultProxy): Promise<string> {
   return new Promise((resolve) => {
     proxy.intercept(async (exchange) => {
@@ -129,6 +144,17 @@ describeWithProxy("server writes", (proxy) => {
 });
 
 describeWithProxy("promotion", (proxy) => {
+  it("keeps the metadata of a file that another tool wrote", async () => {
+    const { resourceKey } = await uploadFile({ staging: true });
+    const metadata = { owner: "tool" };
+    await blobAround(resourceKey).upload(Original, Original.length, {
+      metadata,
+    });
+    const promoted = await PromoteFile(resourceKey, Proxied);
+    const stored = await GetFileMetadata(promoted.resourceKey);
+    assert.deepEqual(stored.metadata, metadata);
+  });
+
   it("conflicts with a concurrent writer and keeps both files", async () => {
     const { resourceKey } = await uploadFile({ staging: true });
     const raced = raceWrites(proxy);
@@ -202,6 +228,19 @@ describeWithProxy("promotion", (proxy) => {
   });
 });
 
+describeWithProxy("moves", (proxy) => {
+  it("do nothing when the source is deleted before the copy", async () => {
+    const { resourceKey } = await uploadFile();
+    const moved = `${resourceKey}.moved`;
+    proxy.intercept(async (exchange) => {
+      if (isWrite(exchange)) await DeleteFile(resourceKey);
+      return exchange.forward();
+    });
+    await MoveFile(resourceKey, moved, Proxied);
+    assert.equal(await FileExists(moved), false);
+  });
+});
+
 describeWithProxy("connections", (proxy) => {
   it("are reused by sequential calls", async () => {
     const { resourceKey } = await writeOriginal();
@@ -235,6 +274,30 @@ describeWithProxy("connections", (proxy) => {
     body.destroy();
     await closed;
     assert.equal(await FileExists(resourceKey, Proxied), true);
+  });
+
+  it("fail the next read when they are lost before it", async () => {
+    const { resourceKey } = await uploadFile();
+    sendFirstBytes(proxy, (response) => {
+      setTimeout(() => response.destroy(), 50);
+    });
+    const { body } = await ReadFile(resourceKey, Proxied);
+    await sleep(300);
+    await assert.rejects(text(body), { name: "AbortError" });
+  });
+
+  it("are released at once when a reader abandons a stalled download", async () => {
+    const { resourceKey } = await uploadFile();
+    const stalled = new Promise<Exchange["response"]>((resolve) => {
+      sendFirstBytes(proxy, resolve);
+    });
+    const { body } = await ReadFile(resourceKey, Proxied);
+    await once(body.resume(), "data");
+    const startedAt = performance.now();
+    body.destroy();
+    await once(await stalled, "close");
+    const elapsed = performance.now() - startedAt;
+    assert.ok(elapsed < ProxiedTimeout * 500, `took ${elapsed} ms`);
   });
 
   it("carry one delegation key for many signatures", async () => {
@@ -291,12 +354,7 @@ describeWithProxy("time limits", (proxy) => {
 
   it("end a download that stalls midway", async () => {
     const { resourceKey } = await uploadFile();
-    proxy.intercept(async (exchange) => {
-      const reply = await exchange.forward();
-      exchange.response.writeHead(reply.status, reply.headers);
-      exchange.response.write(reply.body.subarray(0, 4));
-      return undefined;
-    });
+    sendFirstBytes(proxy);
     const { body } = await ReadFile(resourceKey, Proxied);
     await assertBounded(async () => {
       await text(body);
