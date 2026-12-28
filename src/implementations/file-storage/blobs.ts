@@ -13,13 +13,20 @@ import type { Storage } from "../../storages";
 import { withinLimit } from "./time-limits";
 
 const NotFoundStatus = 404;
+const ErrorCodeHeader = "x-ms-error-code";
+const MissingContainerCode = "ContainerNotFound";
 const SurroundingSlashes = /^\/+|\/+$/g;
 const TrailingDot = /\.$/;
 const VisibilityKeyPrefix = "__visibility__/";
 const DotSegments = new Set([".", ".."]);
 
 export function isNotFound(error: unknown): boolean {
-  return isRestError(error) && error.statusCode === NotFoundStatus;
+  if (isRestError(error))
+    return (
+      error.statusCode === NotFoundStatus &&
+      error.response?.headers.get(ErrorCodeHeader) !== MissingContainerCode
+    );
+  return false;
 }
 
 export function generateResourceKey(request: UploadRequest): string {
