@@ -3,6 +3,7 @@ import {
   CreateUploadUrl,
   FileExists,
   GetFileMetadata,
+  MoveFile,
   PromoteFile,
   ReadFile,
   UploadValidationError,
@@ -157,6 +158,24 @@ describe("private files", () => {
       WriteFile(request, Buffer.from(Original), undefined, "exposed"),
       isRefusal,
     );
+  });
+});
+
+describe("moves between a private and a public key", () => {
+  const destination = "__visibility__/public/provider-tests/moved.txt";
+
+  it("do nothing when the source does not exist", async () => {
+    await MoveFile("provider-tests/absent.txt", destination);
+    assert.equal(await FileExists(destination), false);
+  });
+
+  it("are refused when the source exists, and keep it", async () => {
+    const { resourceKey } = await uploadFile();
+    await assert.rejects(MoveFile(resourceKey, destination), {
+      message: /across visibility boundaries/,
+    });
+    assert.equal(await contentOf(resourceKey), Original);
+    assert.equal(await FileExists(destination), false);
   });
 });
 
