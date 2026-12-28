@@ -43,6 +43,8 @@ An upload URL signs its own origin, so a client cannot forge the origin of a pro
 
 A file is private when its upload asks for `visibility: "private"`, or when it sets no visibility and `defaultVisibility` is `"private"`. Private files go to `privateContainer`, or to `container` when you set no `privateContainer`.
 
+The module records visibility and staging in the resource key, under the `__visibility__/` and `__staging__/` prefixes. It refuses an upload that sets no visibility when its `path` starts with one of them, so a path cannot make a file public.
+
 Before it first uses that container, the module reads its [public access level](https://learn.microsoft.com/en-us/rest/api/storageservices/get-container-properties). When the container allows public access, every call on a private file fails. The module checks once per storage and per process, so keep public access off afterwards. It never changes an access level.
 
 ## Expire staged files with a lifecycle rule
