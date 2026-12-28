@@ -26,6 +26,11 @@ export function generateResourceKey(request: UploadRequest): string {
   const folder = (request.path ?? "").replace(SurroundingSlashes, "");
   const extension = extname(request.filename).replace(TrailingDot, "");
   const key = `${folder ? `${folder}/` : ""}${randomUUID()}${extension}`;
+  const isReserved = isStagedKey(key) || key.startsWith(VisibilityKeyPrefix);
+  if (isReserved && !request.visibility)
+    throw new Error(
+      `Upload path '${folder}' starts with a reserved prefix. Set 'visibility' or 'staging' instead`,
+    );
   const visibleKey = request.visibility
     ? `${VisibilityKeyPrefix}${request.visibility}/${key}`
     : key;

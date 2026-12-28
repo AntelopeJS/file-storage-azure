@@ -146,6 +146,36 @@ describe("private files", () => {
     }
   });
 
+  it("cannot be made public or staged by the path of an upload", async () => {
+    const isRefusal = { message: /starts with a reserved prefix/ };
+    for (const path of [
+      "__visibility__/public",
+      "/__visibility__/public/avatars/",
+      "__staging__",
+      "__staging__/__visibility__/public",
+      "__staging__/__staging__/__visibility__/public",
+    ])
+      for (const staging of [false, true]) {
+        const request = fileRequest({ path, staging });
+        await assert.rejects(CreateUploadUrl(request), isRefusal, path);
+        await assert.rejects(
+          WriteFile(request, Buffer.from(Original)),
+          isRefusal,
+          path,
+        );
+      }
+  });
+
+  it("stay private under a reserved path when the upload names its visibility", async () => {
+    const { resourceKey } = await uploadFile({
+      path: "__visibility__/public",
+      visibility: "private",
+    });
+    const { url, expiresAt } = await CreateReadUrl(resourceKey);
+    assert.ok(expiresAt);
+    assert.ok(!(await fetch(url.slice(0, url.indexOf("?")))).ok);
+  });
+
   it("are refused by a container that allows public access", async () => {
     const isRefusal = { message: /allows public access/ };
     const request = fileRequest();
