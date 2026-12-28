@@ -43,6 +43,11 @@ const expiring = {
   defaultUploadExpiration: ShortExpiration,
 };
 const exposed = { ...DefaultStorage, privateContainer: PublicContainer };
+const containerless: StorageConfig = {
+  ...DefaultStorage,
+  container: "missing-container",
+  defaultVisibility: "public",
+};
 
 export interface ProxySettings {
   port: number;
@@ -66,5 +71,5 @@ const proxied = {
 };
 
 export const NamedStorages = Proxy
-  ? { expiring, exposed, proxied, unanswered: proxied }
-  : { expiring, exposed };
+  ? { expiring, exposed, containerless, proxied, unanswered: proxied }
+  : { expiring, exposed, containerless };

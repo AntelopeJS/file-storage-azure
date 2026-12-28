@@ -3,11 +3,13 @@ import {
   CreateUploadUrl,
   FileExists,
   GetFileMetadata,
+  MoveFile,
   PromoteFile,
   ReadFile,
   UploadValidationError,
   WriteFile,
 } from "@antelopejs/interface-file-storage";
+import { isRestError } from "@azure/storage-blob";
 import assert from "node:assert/strict";
 import { text } from "node:stream/consumers";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -160,6 +162,24 @@ describe("private files", () => {
   });
 });
 
+describe("moves between a private and a public key", () => {
+  const destination = "__visibility__/public/provider-tests/moved.txt";
+
+  it("do nothing when the source does not exist", async () => {
+    await MoveFile("provider-tests/absent.txt", destination);
+    assert.equal(await FileExists(destination), false);
+  });
+
+  it("are refused when the source exists, and keep it", async () => {
+    const { resourceKey } = await uploadFile();
+    await assert.rejects(MoveFile(resourceKey, destination), {
+      message: /across visibility boundaries/,
+    });
+    assert.equal(await contentOf(resourceKey), Original);
+    assert.equal(await FileExists(destination), false);
+  });
+});
+
 describe("resource keys and metadata", () => {
   it("return the names and values of an upload and of a server write unchanged", async () => {
     const filename = "Réunion d'été 100% – 雪.txt";
@@ -200,6 +220,22 @@ describe("resource keys and metadata", () => {
 });
 
 describe("configuration", () => {
+  it("reports a container that does not exist instead of a missing file", async () => {
+    const key = "file.txt";
+    const isMissingContainer = (error: unknown): boolean =>
+      isRestError(error) &&
+      error.response?.headers.get("x-ms-error-code") === "ContainerNotFound";
+    const calls = {
+      FileExists: () => FileExists(key, "containerless"),
+      GetFileMetadata: () => GetFileMetadata(key, "containerless"),
+      ReadFile: () => ReadFile(key, "containerless"),
+      MoveFile: () => MoveFile(key, "moved.txt", "containerless"),
+      PromoteFile: () => PromoteFile(`__staging__/${key}`, "containerless"),
+    };
+    for (const [name, call] of Object.entries(calls))
+      await assert.rejects(call, isMissingContainer, name);
+  });
+
   it("refuses a storage name that the configuration does not hold", async () => {
     for (const name of ["missing", "constructor", "__proto__"])
       await assert.rejects(FileExists("file.txt", name), {

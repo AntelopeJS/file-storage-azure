@@ -243,10 +243,10 @@ export namespace internal {
     const storage = getStorage(storageName);
     const source = await blobOf(sourceKey, storage);
     const destination = await blobOf(destKey, storage);
-    if (source.containerName !== destination.containerName)
-      throw new Error("Cannot move a file across visibility boundaries");
     const properties = await propertiesOf(source, storage);
     if (!properties) return;
+    if (source.containerName !== destination.containerName)
+      throw new Error("Cannot move a file across visibility boundaries");
     try {
       await copyBlob({ blob: source, properties }, destination, storage, {
         metadata: properties.metadata ?? {},
