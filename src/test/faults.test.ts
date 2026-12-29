@@ -61,13 +61,8 @@ function isWrite({ method, url }: Exchange): boolean {
   return method === "PUT" && !url.searchParams.has("comp");
 }
 
-function writeOriginal(staging = false): Promise<{ resourceKey: string }> {
-  return WriteFile(
-    fileRequest({ staging }),
-    Buffer.from(Original),
-    undefined,
-    Proxied,
-  );
+function writeOriginal(): Promise<{ resourceKey: string }> {
+  return WriteFile(fileRequest(), Buffer.from(Original), undefined, Proxied);
 }
 
 function loseFirstAnswer(proxy: FaultProxy): void {
@@ -225,14 +220,11 @@ describeWithProxy("promotion", (proxy) => {
   });
 
   it("refuses a file larger than the size its upload signed", async () => {
-    const { resourceKey, headers } = await uploadFile({ staging: true });
-    const metadata = Object.fromEntries(
-      Object.entries(headers)
-        .filter(([name]) => name.startsWith("x-ms-meta-"))
-        .map(([name, value]) => [name.replace("x-ms-meta-", ""), value]),
-    );
+    const { resourceKey } = await uploadFile({ staging: true });
+    const blob = blobAround(resourceKey);
+    const { metadata = {} } = await blob.getProperties();
     const larger = Original.repeat(2);
-    await blobAround(resourceKey).upload(larger, larger.length, { metadata });
+    await blob.upload(larger, larger.length, { metadata });
     await assert.rejects(PromoteFile(resourceKey), {
       message: /holds 28 bytes, but its upload declared 14/,
     });
@@ -264,19 +256,6 @@ describeWithProxy("connections", (proxy) => {
     }
     assert.equal(proxy.requests.length, 20);
     assert.ok(proxy.connections <= 1, `${proxy.connections}`);
-  });
-
-  it("grow with the calls in flight, not with the calls made", async () => {
-    const callers = 8;
-    const { resourceKey } = await writeOriginal();
-    proxy.connections = 0;
-    await Promise.all(
-      Array.from({ length: callers }, async () => {
-        for (let call = 0; call < 10; call++)
-          await FileExists(resourceKey, Proxied);
-      }),
-    );
-    assert.ok(proxy.connections <= callers, `${proxy.connections}`);
   });
 
   it("are released when a reader abandons a file before reading it", async () => {

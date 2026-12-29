@@ -105,13 +105,11 @@ export async function copyBlob(
       source.blob,
       Math.ceil(limit / MillisecondsPerSecond) + ClockTolerance,
     );
-    const request = { ...options, abortSignal };
-    await destination.syncUploadFromURL(
-      url,
-      etag === undefined
-        ? request
-        : { ...request, sourceConditions: { ifMatch: etag } },
-    );
+    await destination.syncUploadFromURL(url, {
+      ...options,
+      abortSignal,
+      ...(etag !== undefined && { sourceConditions: { ifMatch: etag } }),
+    });
   });
 }
 

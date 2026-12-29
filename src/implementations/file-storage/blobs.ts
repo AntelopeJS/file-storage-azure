@@ -48,9 +48,7 @@ export function visibilityOf(
   resourceKey: string,
   storage: Storage,
 ): Visibility {
-  const key = isStagedKey(resourceKey)
-    ? stripStagingPrefix(resourceKey)
-    : resourceKey;
+  const key = stripStagingPrefix(resourceKey);
   if (key.startsWith(`${VisibilityKeyPrefix}private/`)) return "private";
   if (key.startsWith(`${VisibilityKeyPrefix}public/`)) return "public";
   return storage.config.defaultVisibility;

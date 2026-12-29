@@ -7,7 +7,6 @@
     "module": "nodenext",
     "moduleResolution": "nodenext",
     "allowImportingTsExtensions": true,
-    "composite": false,
     "noEmit": true
   },
   "include": ["**/*.mts"]

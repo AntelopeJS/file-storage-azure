@@ -8,7 +8,6 @@ import {
 
 export const Original = "original bytes";
 export const Replacement = "replaced bytes";
-const MissingStatus = 404;
 
 export function fileRequest(
   changes: Partial<UploadRequest> = {},
@@ -32,24 +31,16 @@ export function put(
 
 export async function uploadFile(
   changes?: Partial<UploadRequest>,
-  storage?: string,
 ): Promise<PresignedUploadResponse> {
-  const upload = await CreateUploadUrl(
-    fileRequest(changes),
-    undefined,
-    storage,
-  );
+  const upload = await CreateUploadUrl(fileRequest(changes));
   const response = await put(upload, Original);
   assert.equal(response.status, 201, await response.text());
   return upload;
 }
 
-export async function contentOf(
-  resourceKey: string,
-): Promise<string | undefined> {
+export async function contentOf(resourceKey: string): Promise<string> {
   const response = await fetch((await CreateReadUrl(resourceKey)).url);
   const content = await response.text();
-  if (response.status === MissingStatus) return undefined;
   assert.equal(response.status, 200, content);
   return content;
 }

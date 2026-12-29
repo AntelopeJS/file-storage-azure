@@ -58,15 +58,7 @@ export interface Storage {
 
 let storages: ReadonlyMap<string, Storage> | undefined;
 
-interface AuthorizedService {
-  service: BlobServiceClient;
-  signer: BlobSigner;
-}
-
-async function authorize(
-  config: StorageConfig,
-  requestLimit: number,
-): Promise<AuthorizedService> {
+async function authorize(config: StorageConfig, requestLimit: number) {
   const endpoint =
     config.endpoint ?? `https://${config.accountName}.blob.core.windows.net`;
   if (config.accountKey !== undefined) {
