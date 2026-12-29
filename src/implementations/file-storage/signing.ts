@@ -144,8 +144,6 @@ export function sharedKeySigner(
   };
 }
 
-type DelegationKeySource = (expiresAt: number) => Promise<UserDelegationKey>;
-
 function requestDelegationKey(
   service: BlobServiceClient,
   requestLimit: number,
@@ -165,7 +163,7 @@ function requestDelegationKey(
 function cachedDelegationKeys(
   service: BlobServiceClient,
   requestLimit: number,
-): DelegationKeySource {
+) {
   let current: Promise<UserDelegationKey> | undefined;
   const renew = (): Promise<UserDelegationKey> => {
     const requested = requestDelegationKey(service, requestLimit);
@@ -175,7 +173,7 @@ function cachedDelegationKeys(
     });
     return requested;
   };
-  return async (expiresAt) => {
+  return async (expiresAt: number) => {
     const shared = current ?? renew();
     const key = await shared;
     if (key.signedExpiresOn.getTime() >= expiresAt) return key;

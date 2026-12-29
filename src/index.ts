@@ -13,10 +13,6 @@ export async function construct(config: Config): Promise<void> {
   void ImplementInterface(fileStorageInterface, fileStorageImplementation);
 }
 
-export function start(): void {}
-
-export function stop(): void {}
-
 export function destroy(): void {
   closeStorages();
 }

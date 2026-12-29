@@ -61,7 +61,6 @@ describe("large files", () => {
     assert.ok(promotionMemory() < MemoryBudget, `${promotionMemory()} bytes`);
 
     const expected = expectedHash();
-    global.gc?.();
     const readMemory = watchBuffers();
     const hash = createHash("sha256");
     const file = await ReadFile(resourceKey);

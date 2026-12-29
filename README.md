@@ -159,7 +159,7 @@ pnpm knip
 pnpm test           # build, then ajs module test, once per credential
 ```
 
-The tests also run the shared conformance suite of `@antelopejs/interface-file-storage`. Read the [contribution guidelines](CONTRIBUTING.md) before opening a pull request.
+The tests also run the shared conformance suite of `@antelopejs/interface-file-storage`. Read the [contribution guidelines](https://github.com/AntelopeJS/.github/blob/main/CONTRIBUTING.md) before opening a pull request.
 
 ## Part of AntelopeJS
 

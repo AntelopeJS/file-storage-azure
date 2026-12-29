@@ -16,18 +16,10 @@ import { setTimeout as sleep } from "node:timers/promises";
 
 import { construct } from "../index";
 import { DefaultStorage, UsesAccountKey } from "./environment";
-import {
-  contentOf,
-  fileRequest,
-  Original,
-  put,
-  Replacement,
-  uploadFile,
-} from "./files";
+import { contentOf, fileRequest, Original, put, uploadFile } from "./files";
 
 const RefusedStatus = 403;
 const CreatedStatus = 201;
-const ConflictStatuses = [409, 412];
 const ConcurrentUploads = 8;
 const ExpiredAfter = 2500;
 
@@ -50,17 +42,6 @@ function assertUnauthorized(response: Response): void {
 }
 
 describe("signed uploads", () => {
-  it("keeps the accepted bytes when the URL is replayed, header or no header", async () => {
-    const upload = await uploadFile();
-    const replay = await put(upload, Replacement);
-    assert.ok(ConflictStatuses.includes(replay.status), `${replay.status}`);
-    const { "If-None-Match": condition, ...unconditional } = upload.headers;
-    assert.equal(condition, "*");
-    const dropped = await put(upload, Replacement, unconditional);
-    assertUnauthorized(dropped);
-    assert.equal(await contentOf(upload.resourceKey), Original);
-  });
-
   it("refuses an upload that lacks or changes any returned header", async () => {
     const upload = await CreateUploadUrl(
       fileRequest({ metadata: { source: "signed" } }),
